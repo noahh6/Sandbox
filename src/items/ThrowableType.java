@@ -45,12 +45,12 @@ public enum ThrowableType implements ItemType {
         return sprite;
     }
 
-    public Throwable createThrowable(World world, int x, int y) {
-        return factory == null ? null : factory.create(x, y, world);
+    public Throwable createThrowable(World world, Direction direction, int x, int y) {
+        return factory == null ? null : factory.create(x, y, direction, world);
     }
 
     @FunctionalInterface
     public interface ThrowableFactory {
-        Throwable create(int x, int y, World world);
+        Throwable create(int x, int y, Direction direction, World world);
     }
 }

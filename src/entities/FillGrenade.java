@@ -11,8 +11,8 @@ public class FillGrenade extends Throwable {
     public static BlockType selectedBlockType = BlockType.AIR;
     private int fuseTimer;
 
-    public FillGrenade(int x, int y, World world) {
-        super(ThrowableType.FILL_GRENADE, x - SIZE / 2, y - SIZE / 2, world);
+    public FillGrenade(int x, int y, Direction direction, World world) {
+        super(ThrowableType.FILL_GRENADE, x - SIZE / 2, y - SIZE / 2, direction, world);
         fuseTimer = 0;
     }
 
@@ -28,8 +28,8 @@ public class FillGrenade extends Throwable {
 
     private void explode() {
 
-        int row = (y + SIZE / 2) / Block.SIZE;
-        int col = (x + SIZE / 2) / Block.SIZE;
+        int row = (getY() + SIZE / 2) / Block.SIZE;
+        int col = (getX() + SIZE / 2) / Block.SIZE;
 
         for (int r = row - EXPLOSION_SIZE; r <= row + EXPLOSION_SIZE; r++) {
             for (int c = col - EXPLOSION_SIZE; c <= col + EXPLOSION_SIZE; c++) {

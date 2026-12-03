@@ -7,14 +7,14 @@ import java.awt.*;
 
 public class Bomb extends Throwable {
 
-    private static final int SIZE = Item.SIZE;
+    private static final int SIZE = Throwable.SIZE;
     private static final int FUSE_DURATION = 100;
     private static final int EXPLOSION_SIZE = 5;
 
     private int fuseTimer;
 
-    public Bomb(int x, int y, World world) {
-        super(ThrowableType.BOMB, x - SIZE / 2, y - SIZE, world);
+    public Bomb(int x, int y, Direction direction, World world) {
+        super(ThrowableType.BOMB, x - SIZE / 2, y - SIZE, direction, world);
         fuseTimer = 0;
     }
 
@@ -30,8 +30,8 @@ public class Bomb extends Throwable {
 
     private void explode() {
 
-        int row = (y + SIZE / 2) / Block.SIZE;
-        int col = (x + SIZE / 2) / Block.SIZE;
+        int row = (getY() + SIZE / 2) / Block.SIZE;
+        int col = (getX() + SIZE / 2) / Block.SIZE;
 
         for (int r = row - EXPLOSION_SIZE; r <= row + EXPLOSION_SIZE; r++) {
             for (int c = col - EXPLOSION_SIZE; c <= col + EXPLOSION_SIZE; c++) {

@@ -17,5 +17,5 @@ public abstract class Tool implements Item {
         return toolType;
     }
 
-    public abstract void useTool(Block block);
+    public abstract void useTool(int row, int col);
 }

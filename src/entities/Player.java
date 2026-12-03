@@ -19,17 +19,17 @@ public class Player {
     private final Inventory inventory;
     private final World world;
 
-    private final List<Tool> activeTools;
+    private final Set<Tool> activeTools;
 
     public Player(World world) {
         // Constants
         w = 25;
-        gravity = World.GRAVITY;
+        gravity = 10;
         normalSpeed = 6;
         crouchSpeed = 3;
         normalH = 75;
         crouchH = 50;
-        blockRange = 6;
+        blockRange = 10;
         normalJumpStrength = 25;
         crouchJumpStrength = 18;
 
@@ -47,7 +47,7 @@ public class Player {
 
         hitBox = new Rectangle(x, y, w, h);
         this.world = world;
-        activeTools = new ArrayList<>();
+        activeTools = new HashSet<>();
         inventory = new Inventory();
         this.inventory.setOnInventoryChanged(this::removeOldTools);
     }
@@ -92,13 +92,13 @@ public class Player {
         // Update hitbox
         hitBox.setBounds(x, y, w, h);
 
-        if (uncrouchBlocked && !getBlockedDirections(true).contains("up")) {
+        if (uncrouchBlocked && !getBlockedDirections(true).contains(Direction.UP)) {
             uncrouchBlocked = false;
             isCrouching = false;
             y -= Block.SIZE;
         }
 
-        List<String> blockedDirs = getBlockedDirections(false);
+        Set<Direction> blockedDirs = getBlockedDirections(false);
 
         if (!onBlock()) {
             y += gravity;
@@ -109,7 +109,7 @@ public class Player {
             y -= yVelocity;
             yVelocity--;
 
-            if (yVelocity < 0 || getBlockedDirections(true).contains("up")) {
+            if (yVelocity < 0 || getBlockedDirections(true).contains(Direction.UP)) {
                 yVelocity = 0;
             }
         }
@@ -127,7 +127,7 @@ public class Player {
         }
 
         if (isMovingLeft) {
-            if (blockedDirs.contains("left")) {
+            if (blockedDirs.contains(Direction.LEFT)) {
                 // Snap to as far the player can go
                 x = Math.round((float) x / Block.SIZE) * Block.SIZE;
             }
@@ -141,7 +141,7 @@ public class Player {
         }
 
         if (isMovingRight) {
-            if (blockedDirs.contains("right")) {
+            if (blockedDirs.contains(Direction.RIGHT)) {
                 x = Math.round((float) x / Block.SIZE) * Block.SIZE;
             }
             else {
@@ -160,9 +160,9 @@ public class Player {
      * Check if the player is intersecting any blocks in the immediate vicinity of the player
      * @return A list of directions the player can't move in, if the player's hitbox is intersecting any block hotbox within the area
      */
-    private List<String> getBlockedDirections(boolean checkJump) {
+    private Set<Direction> getBlockedDirections(boolean checkJump) {
 
-        List<String> directions = new ArrayList<>();
+        Set<Direction> directions = new HashSet<>();
 
         int tilePadding = 2;
         int startRow = y / Block.SIZE - tilePadding;
@@ -179,30 +179,36 @@ public class Player {
 
                 if (block.getItemType() == BlockType.AIR) continue;
 
-                if (isMovingLeft && !directions.contains("left")) {
+                if (isMovingLeft && !directions.contains(Direction.LEFT)) {
                     Rectangle leftBox = new Rectangle(hitBox);
                     leftBox.x -= speed;
                     if (leftBox.intersects(block.getHitbox()) && leftBox.x < block.getHitbox().x + Block.SIZE) {
-                        directions.add("left");
+                        directions.add(Direction.LEFT);
                     }
                 }
 
-                if (isMovingRight && !directions.contains("right")) {
+                if (isMovingRight && !directions.contains(Direction.RIGHT)) {
                     Rectangle rightBox = new Rectangle(hitBox);
                     rightBox.x += speed;
                     if (rightBox.intersects(block.getHitbox()) && rightBox.x + w > block.getHitbox().x) {
-                        directions.add("right");
+                        directions.add(Direction.RIGHT);
                     }
                 }
 
-                if (checkJump && !directions.contains("up")) {
+                if (checkJump && !directions.contains(Direction.UP)) {
                     Rectangle jumpBox = new Rectangle(hitBox);
                     jumpBox.y -= jumpStrength;
                     if (jumpBox.intersects(block.getHitbox()) && jumpBox.y < block.getHitbox().y + Block.SIZE) {
-                        directions.add("up");
+                        directions.add(Direction.UP);
                     }
                 }
             }
+        }
+
+        // If all directions are blocked, allow the player to get unstuck
+        if (directions.contains(Direction.LEFT) && directions.contains(Direction.RIGHT)
+        && directions.contains(Direction.UP)) {
+            directions.clear();
         }
 
         return directions;
@@ -242,7 +248,7 @@ public class Player {
     }
 
     public void setCrouching(boolean isCrouching) {
-        if (this.isCrouching && getBlockedDirections(true).contains("up")) {
+        if (this.isCrouching && getBlockedDirections(true).contains(Direction.UP)) {
             uncrouchBlocked = true;
             if (isCrouching) {
                 uncrouchBlocked = false;
@@ -262,7 +268,7 @@ public class Player {
     }
 
     public void jump() {
-        if (isJumping || getBlockedDirections(true).contains("up")) return;
+        if (isJumping || getBlockedDirections(true).contains(Direction.UP)) return;
 
         yVelocity = jumpStrength;
         isJumping = true;
@@ -275,14 +281,14 @@ public class Player {
             return;
         }
         // Check that the selected item isn't a tool
-        ItemStack selectedItemStack = inventory.getItemStackAt(inventory.getSelectedSlot());
+        ItemStack selectedItemStack = inventory.getItemStack();
         if (selectedItemStack != null && selectedItemStack.getItemType() instanceof ToolType) return;
 
         world.setBlockAt(BlockType.AIR, row, col);
     }
 
     public void placeBlockAt(int row, int col) {
-        ItemStack itemStack = inventory.getItemStackAt(inventory.getSelectedSlot());
+        ItemStack itemStack = inventory.getItemStack();
         Block currentBlock = world.getBlockAt(row, col);
 
         if (itemStack == null || itemStack.getItemType() == BlockType.AIR ||
@@ -328,7 +334,7 @@ public class Player {
         int row = (int) point.getX();
         int col = (int) point.getY();
 
-        ItemStack itemStack = inventory.getItemStackAt(inventory.getSelectedSlot());
+        ItemStack itemStack = inventory.getItemStack();
         Block currentBlock = world.getBlockAt(row, col);
 
         if (itemStack == null || currentBlock.getItemType() != BlockType.AIR || !isInPlayerRange(row, col) ||
@@ -336,14 +342,16 @@ public class Player {
 
         if (!itemStack.reduceStack()) return;
 
-        Throwable throwable = ((ThrowableType) itemStack.getItemType()).createThrowable(world, x, y);
+        Direction direction = GamePanel.direction;
+
+        Throwable throwable = ((ThrowableType) itemStack.getItemType()).createThrowable(world, direction, x, y);
 
         world.addActiveThrowable(throwable);
 
         inventory.clearEmptyStacks();
     }
 
-    public void useTool(ToolType toolType, Block block) {
+    public void useTool(ToolType toolType, int row, int col) {
 
         Tool targetTool = null;
 
@@ -354,21 +362,21 @@ public class Player {
             }
         }
 
+        // If the tool isn't in the active toolset, create a new tool and add it to the set
         if (targetTool == null) {
             targetTool = toolType.createTool(this);
             if (targetTool == null) return;
             activeTools.add(targetTool);
         }
 
-        targetTool.useTool(block);
+        targetTool.useTool(row, col);
     }
-
 
     public void removeOldTools() {
         Set<ToolType> currentTools = new HashSet<>();
 
         for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
-            ItemStack stack = inventory.getItemStackAt(i);
+            ItemStack stack = inventory.getItemStack(i);
             if (stack != null && stack.getItemType() instanceof ToolType toolType) {
                 currentTools.add(toolType);
             }
@@ -376,6 +384,4 @@ public class Player {
 
         activeTools.removeIf(tool -> !currentTools.contains(tool.getItemType()));
     }
-
-
 }

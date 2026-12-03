@@ -25,6 +25,7 @@ public class Inventory {
         inventory[4] = new ItemStack(BlockType.STONE, 64);
         inventory[5] = new ItemStack(ThrowableType.BOMB, 64);
         inventory[6] = new ItemStack(ThrowableType.FILL_GRENADE, 64);
+        inventory[7] = new ItemStack(ToolType.PAINTBRUSH, 1);
         inventory[8] = new ItemStack(ToolType.EYEDROPPER, 1);
     }
 
@@ -36,9 +37,13 @@ public class Inventory {
         return selectedSlot;
     }
 
-    public ItemStack getItemStackAt(int i) {
+    public ItemStack getItemStack(int i) {
         if (i >= INVENTORY_SIZE || i < 0) return null;
         return inventory[i];
+    }
+
+    public ItemStack getItemStack() {
+        return inventory[selectedSlot];
     }
 
     public void removeItemStack(int index) {
@@ -57,9 +62,9 @@ public class Inventory {
     public void clearEmptyStacks() {
         // Remove any ItemStacks that have a stackSize < 1
         for (int i = 0; i < INVENTORY_SIZE; i++) {
-            if (getItemStackAt(i) == null) continue;
+            if (getItemStack(i) == null) continue;
 
-            if (getItemStackAt(i).getStackSize() < 1) {
+            if (getItemStack(i).getStackSize() < 1) {
                 removeItemStack(i);
             }
         }
@@ -74,7 +79,7 @@ public class Inventory {
 
     public int getNextFreeSlot() {
         for (int i = 0; i < INVENTORY_SIZE; i++) {
-            if (getItemStackAt(i) == null) {
+            if (getItemStack(i) == null) {
                 return i;
             }
         }
@@ -90,5 +95,19 @@ public class Inventory {
         if (onInventoryChanged != null) {
             onInventoryChanged.run();
         }
+    }
+
+
+    /**
+     * Checks if the player is currently holding the given item type in their current
+     * selected inventory slot
+     */
+    public boolean isCurrentlyHolding(ItemType itemType) {
+
+        if (getItemStack() == null) return false;
+
+        var iItemType = getItemStack().getItemType();
+
+        return iItemType == itemType;
     }
 }

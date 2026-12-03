@@ -12,7 +12,7 @@ public class World {
 
     public static final int ROWS = GamePanel.HEIGHT / 25;
     public static final int COLS = GamePanel.WIDTH / 25;
-    public static final int GRAVITY = 10;
+    public static BlockType infoBlockType = null;
 
     private final Block[][] blocks;
     private final List<Throwable> activeThrowables;

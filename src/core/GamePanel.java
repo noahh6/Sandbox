@@ -19,6 +19,8 @@ public class GamePanel extends JPanel {
     public static final int HEIGHT = 800;
 
     private static final BufferedImage[] SPRITES = getSprites();
+    private static int IDCap;
+    public static Direction direction = Direction.RIGHT;
 
     public final World world;
 
@@ -32,10 +34,8 @@ public class GamePanel extends JPanel {
     private final Rectangle inventoryBox;
     private final Rectangle[] inventorySlotBoxes;
 
-    private static int IDCap;
-
     private final Console console;
-    private boolean showConsole, isShowingPane;
+    private boolean showConsole, isShowingPane, mouseDragged;
 
     public GamePanel(Player player) {
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
@@ -119,7 +119,51 @@ public class GamePanel extends JPanel {
                     }
 
                     showConsole = false;
+                }
 
+                // Inventory slot changer
+                var inventory = player.getInventory();
+                boolean slotChanged = false;
+
+                if (keyCode == KeyEvent.VK_1) {
+                    inventory.setSelectedSlot(0);
+                    slotChanged = true;
+                }
+                if (keyCode == KeyEvent.VK_2) {
+                    inventory.setSelectedSlot(1);
+                    slotChanged = true;
+                }
+                if (keyCode == KeyEvent.VK_3) {
+                    inventory.setSelectedSlot(2);
+                    slotChanged = true;
+                }
+                if (keyCode == KeyEvent.VK_4) {
+                    inventory.setSelectedSlot(3);
+                    slotChanged = true;
+                }
+                if (keyCode == KeyEvent.VK_5) {
+                    inventory.setSelectedSlot(4);
+                    slotChanged = true;
+                }
+                if (keyCode == KeyEvent.VK_6) {
+                    inventory.setSelectedSlot(5);
+                    slotChanged = true;
+                }
+                if (keyCode == KeyEvent.VK_7) {
+                    inventory.setSelectedSlot(6);
+                    slotChanged = true;
+                }
+                if (keyCode == KeyEvent.VK_8) {
+                    inventory.setSelectedSlot(7);
+                    slotChanged = true;
+                }
+                if (keyCode == KeyEvent.VK_9) {
+                    inventory.setSelectedSlot(8);
+                    slotChanged = true;
+                }
+
+                if (slotChanged && !player.getInventory().isCurrentlyHolding(ToolType.INFO_TOOL)) {
+                    World.infoBlockType = null;
                 }
             }
 
@@ -167,7 +211,8 @@ public class GamePanel extends JPanel {
                 int row = y / Block.SIZE;
                 int col = x / Block.SIZE;
                 var inventory = player.getInventory();
-                ItemStack selectedItemStack = inventory.getItemStackAt(player.getInventory().getSelectedSlot());
+                ItemStack selectedItemStack = inventory.getItemStack();
+                mouseDragged = true;
 
                 if (button == MouseEvent.BUTTON1) {
 
@@ -178,31 +223,37 @@ public class GamePanel extends JPanel {
                                 break;
                             }
                         }
+                        if (!player.getInventory().isCurrentlyHolding(ToolType.INFO_TOOL)) {
+                            World.infoBlockType = null;
+                        }
                     }
                     else {
+                        if (selectedItemStack == null) return;
+                        ItemType selectedItemType = selectedItemStack.getItemType();
                         // Use tool
-                        if (selectedItemStack == null || selectedItemStack.getItemType() instanceof BlockType) {
+                        if (selectedItemType instanceof BlockType) {
                             player.breakBlockAt(row, col);
                         }
                         else {
-                            if (selectedItemStack.getItemType() instanceof ToolType) {
-                                for (ToolType toolType : ToolType.values()) {
-                                    if (selectedItemStack.getItemType() == toolType) {
-                                        player.useTool(toolType, world.getBlockAt(row, col));
-                                    }
-                                }
+                            if (selectedItemType instanceof ToolType && selectedItemType != ToolType.PAINTBRUSH) {
+                                player.useTool((ToolType) selectedItemType, row, col);
                             }
-                            // Allow choosing fill grenade block
-                            else if (selectedItemStack.getItemType() == ThrowableType.FILL_GRENADE) {
+                            // Allow choosing fill grenade and paintbrush block
+                            else if (selectedItemType == ThrowableType.FILL_GRENADE || selectedItemType == ToolType.PAINTBRUSH) {
                                 if (!isShowingPane) {
                                     isShowingPane = true;
-                                    String userInput = JOptionPane.showInputDialog(GamePanel.this, "Fill Grenade Item Selector:");
+                                    String userInput = JOptionPane.showInputDialog(GamePanel.this, "Block Selector:");
                                     isShowingPane = false;
 
                                     if (userInput != null) {
                                         ItemType itemType = Items.getItemType(userInput);
                                         if (itemType instanceof BlockType) {
-                                            FillGrenade.selectedBlockType = (BlockType) itemType;
+                                            if (selectedItemType == ThrowableType.FILL_GRENADE) {
+                                                FillGrenade.selectedBlockType = (BlockType) itemType;
+                                            }
+                                            else {
+                                                Paintbrush.selectedBlockType = (BlockType) itemType;
+                                            }
                                         }
                                     }
                                 }
@@ -218,8 +269,33 @@ public class GamePanel extends JPanel {
                         player.placeBlockAt(row, col);
                     }
                     else if (selectedItemStack.getItemType() instanceof ThrowableType) {
+                        if (x < player.getX() + (player.getWidth() / 2)) {
+                            direction = Direction.LEFT;
+                        }
+                        else {
+                            direction = Direction.RIGHT;
+                        }
                         player.useThrowableAt(x, y);
                     }
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                super.mouseReleased(e);
+                mouseDragged = false;
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                super.mouseDragged(e);
+
+                // Paintbrush check
+                if (e.getButton() == MouseEvent.BUTTON3 && player.getInventory().isCurrentlyHolding(ToolType.PAINTBRUSH) && mouseDragged) {
+                    int row = e.getY() / Block.SIZE;
+                    int col = e.getX() / Block.SIZE;
+
+                    player.useTool(ToolType.PAINTBRUSH, row, col);
                 }
             }
         };
@@ -297,9 +373,11 @@ public class GamePanel extends JPanel {
 
         // Draw active throwables
         for (Throwable throwable : world.getActiveThrowables()) {
-            BufferedImage sprite = throwable.getItemType().getSprite();
+            if (throwable == null) continue;
             int x = throwable.getX();
             int y = throwable.getY();
+            if (x > WIDTH || x < 0 || y > HEIGHT || y < 0) continue;
+            BufferedImage sprite = throwable.getItemType().getSprite();
             g2d.drawImage(sprite, x, y, Item.SIZE, Item.SIZE, null);
         }
     }
@@ -324,11 +402,11 @@ public class GamePanel extends JPanel {
                 g2d.fillRect(x, y, Block.SIZE, Block.SIZE);
             }
             else {
-                ItemStack itemStack = player.getInventory().getItemStackAt(player.getInventory().getSelectedSlot());
+                ItemStack itemStack = player.getInventory().getItemStack();
 
                 if (itemStack == null) return;
 
-                ItemType selectedItemType = player.getInventory().getItemStackAt(player.getInventory().getSelectedSlot()).getItemType();
+                ItemType selectedItemType = player.getInventory().getItemStack().getItemType();
 
                 if (selectedItemType == null) return;
 
@@ -399,7 +477,7 @@ public class GamePanel extends JPanel {
             int itemX = slotX + itemBuffer;
             int itemY = slotY + itemBuffer;
 
-            ItemStack itemStack = player.getInventory().getItemStackAt(i);
+            ItemStack itemStack = player.getInventory().getItemStack(i);
             if (itemStack != null && itemStack.getItemType() != BlockType.AIR) {
                 BufferedImage sprite = itemStack .getItemType().getSprite();
 
@@ -438,6 +516,14 @@ public class GamePanel extends JPanel {
         g2d.drawString("x: " + x + " y: " + y, 20, 20);
     }
 
+    private void drawInfoBlockType(Graphics2D g2d) {
+        String item = World.infoBlockType.getDisplayName();
+        int x = mousePos.x;
+        int y = mousePos.y;
+
+        g2d.drawString(item, x, y);
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -451,6 +537,11 @@ public class GamePanel extends JPanel {
         drawPlayer(g2d);
 
         drawInventory(g2d);
+
+        if (World.infoBlockType != null && player.getInventory().isCurrentlyHolding(ToolType.INFO_TOOL)) {
+            // Draws selected block type
+            drawInfoBlockType(g2d);
+        }
 
         drawDebug(g2d);
     }

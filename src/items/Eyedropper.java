@@ -13,13 +13,15 @@ public class Eyedropper extends Tool {
     }
 
     @Override
-    public void useTool(Block block) {
+    public void useTool(int row, int col) {
+
+        Block block = player.getWorld().getBlockAt(row, col);
 
         int freeIndex = -1;
         boolean isInInventory = false;
 
         for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
-            ItemStack selectedItemStack = player.getInventory().getItemStackAt(i);
+            ItemStack selectedItemStack = player.getInventory().getItemStack(i);
 
             if (selectedItemStack != null && selectedItemStack.getItemType() == block.getItemType()) {
                 // Block is already in inventory

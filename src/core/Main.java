@@ -1,13 +1,13 @@
+/**
+ * 2D game with a player and an inventory where the player can place a variety of blocks
+ */
+
 package core;
 
 import entities.Player;
 import world.World;
 
 import javax.swing.*;
-
-/**
- * 2D game with a player and an inventory where the player can place a variety of blocks
- */
 
 /// TODO:
 /// MAKE A STRONG README FILE
